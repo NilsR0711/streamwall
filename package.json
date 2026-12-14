@@ -27,31 +27,42 @@
     "packages/streamwall-control-e2e"
   ],
   "overrides": {
-    "tar": "^7.5.16",
+    "tar": "^8.1.8",
     "tmp": "^0.2.6",
     "@electron/asar": {
       "minimatch": {
         "brace-expansion": "^1.1.13"
       }
+    },
+    "node-gyp": "$node-gyp",
+    "app-builder-lib": {
+      "minimatch": "^11.0.13"
+    },
+    "@electron/universal": {
+      "minimatch": "^11.0.13",
+      "dir-compare": {
+        "minimatch": "^3.1.5"
+      }
     }
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@typescript-eslint/parser": "^8.70.1",
-    "eslint": "^10.11.0",
+    "@typescript-eslint/parser": "^8.75.0",
+    "eslint": "^10.17.0",
     "eslint-import-resolver-typescript": "^4.4.5",
-    "eslint-plugin-import-x": "^4.17.1",
+    "eslint-plugin-import-x": "^4.20.1",
     "eslint-plugin-react-hooks": "^7.1.1",
     "fastify": "^5.12.9",
     "globals": "^17.12.0",
     "happy-dom": "^21.0.4",
     "js-yaml": "^5.4.2",
+    "node-gyp": "^13.2.0",
     "preact": "^10.29.8",
     "prettier": "^3.9.9",
     "prettier-plugin-organize-imports": "^4.3.0",
     "styled-components": "^6.5.3",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.70.1"
+    "typescript-eslint": "^8.75.0"
   }
 }
