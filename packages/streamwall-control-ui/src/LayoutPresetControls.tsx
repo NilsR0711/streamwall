@@ -1,4 +1,4 @@
-import { type JSX } from 'preact'
+import type { InputEventHandler, SubmitEventHandler } from 'preact'
 import { useCallback, useState } from 'preact/hooks'
 import { FaExclamationTriangle } from 'react-icons/fa'
 import {
@@ -88,14 +88,14 @@ export function LayoutPresetControls({
   const atCapacity = presets.length >= MAX_LAYOUT_PRESETS
   const oldestPreset = presets[0]
 
-  const handleChangeName = useCallback<JSX.InputEventHandler<HTMLInputElement>>(
+  const handleChangeName = useCallback<InputEventHandler<HTMLInputElement>>(
     (ev) => {
       setNameDraft(ev.currentTarget.value)
     },
     [],
   )
 
-  const handleSubmit = useCallback<JSX.SubmitEventHandler<HTMLFormElement>>(
+  const handleSubmit = useCallback<SubmitEventHandler<HTMLFormElement>>(
     (ev) => {
       ev.preventDefault()
       const name = nameDraft.trim()

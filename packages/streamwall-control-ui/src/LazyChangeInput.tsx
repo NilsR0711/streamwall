@@ -1,4 +1,9 @@
-import { type JSX } from 'preact'
+import type {
+  FocusEventHandler,
+  InputEventHandler,
+  KeyboardEventHandler,
+  PartialInputHTMLAttributes,
+} from 'preact'
 import { useCallback, useState } from 'preact/hooks'
 
 // An input that maintains local edits and fires onChange after blur (like a non-React input does), or optionally on every edit if isEager is set.
@@ -14,9 +19,14 @@ export function LazyChangeInput({
   value: string
   isEager?: boolean
   onChange: (value: string) => void
-} & Omit<JSX.InputHTMLAttributes<HTMLInputElement>, 'onChange'>) {
+} & Omit<
+  PartialInputHTMLAttributes<HTMLInputElement>,
+  // Preact 11 types `type`/`role` as a discriminated union on <input>, which
+  // a spread of loose props cannot satisfy; no caller sets either.
+  'onChange' | 'type' | 'role'
+>) {
   const [editingValue, setEditingValue] = useState<string>()
-  const handleFocus = useCallback<JSX.FocusEventHandler<HTMLInputElement>>(
+  const handleFocus = useCallback<FocusEventHandler<HTMLInputElement>>(
     (ev) => {
       if (ev.target instanceof HTMLInputElement) {
         setEditingValue(ev.target.value)
@@ -33,7 +43,7 @@ export function LazyChangeInput({
     setEditingValue(undefined)
   }, [editingValue, isEager, onChange])
 
-  const handleBlur = useCallback<JSX.FocusEventHandler<HTMLInputElement>>(
+  const handleBlur = useCallback<FocusEventHandler<HTMLInputElement>>(
     (ev) => {
       commitEdit()
       onBlurProp?.(ev)
@@ -41,7 +51,7 @@ export function LazyChangeInput({
     [commitEdit, onBlurProp],
   )
 
-  const handleKeyDown = useCallback<JSX.KeyboardEventHandler<HTMLInputElement>>(
+  const handleKeyDown = useCallback<KeyboardEventHandler<HTMLInputElement>>(
     (ev) => {
       if (ev.key === 'Enter') {
         commitEdit()
@@ -51,7 +61,7 @@ export function LazyChangeInput({
     [commitEdit, onKeyDownProp],
   )
 
-  const handleChange = useCallback<JSX.InputEventHandler<HTMLInputElement>>(
+  const handleChange = useCallback<InputEventHandler<HTMLInputElement>>(
     (ev) => {
       const { value } = ev.currentTarget
       setEditingValue(value)

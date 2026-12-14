@@ -1,4 +1,9 @@
-import { type JSX } from 'preact'
+import type {
+  HTMLAttributes,
+  InputEventHandler,
+  MouseEventHandler,
+  PointerEventHandler,
+} from 'preact'
 import { useCallback } from 'preact/hooks'
 import {
   FaExchangeAlt,
@@ -78,7 +83,7 @@ export function GridControls({
   // by this id so a concurrent grid resize can't misroute them (issue #397).
   viewId: ViewId
   streamId: string
-  style: JSX.HTMLAttributes['style']
+  style: HTMLAttributes['style']
   isDisplaying: boolean
   isListening: boolean
   isBackgroundListening: boolean
@@ -99,11 +104,11 @@ export function GridControls({
   onRotateView: (streamId: string) => void
   onBrowse: (streamId: string) => void
   onDevTools: (viewId: ViewId) => void
-  onPointerDown: JSX.PointerEventHandler<HTMLDivElement>
+  onPointerDown: PointerEventHandler<HTMLDivElement>
   onToggleFullscreen: (viewId: ViewId) => void
 }) {
   const handleListeningClick = useCallback<
-    JSX.MouseEventHandler<HTMLButtonElement>
+    MouseEventHandler<HTMLButtonElement>
   >(
     (ev) =>
       ev.shiftKey || isBackgroundListening
@@ -121,9 +126,7 @@ export function GridControls({
     () => onSetBlurred(viewId, !isBlurred),
     [viewId, onSetBlurred, isBlurred],
   )
-  const handleVolumeInput = useCallback<
-    JSX.InputEventHandler<HTMLInputElement>
-  >(
+  const handleVolumeInput = useCallback<InputEventHandler<HTMLInputElement>>(
     (ev) => onSetVolume(viewId, Number(ev.currentTarget.value)),
     [viewId, onSetVolume],
   )
@@ -144,7 +147,7 @@ export function GridControls({
     () => onDevTools(viewId),
     [viewId, onDevTools],
   )
-  const handleDoubleClick = useCallback<JSX.MouseEventHandler<HTMLDivElement>>(
+  const handleDoubleClick = useCallback<MouseEventHandler<HTMLDivElement>>(
     (ev) => {
       if (!roleCan(role, 'set-view-fullscreen')) {
         return

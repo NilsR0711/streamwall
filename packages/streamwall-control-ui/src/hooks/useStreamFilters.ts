@@ -1,4 +1,4 @@
-import { type JSX } from 'preact'
+import type { InputEventHandler } from 'preact'
 import { useCallback, useMemo, useState } from 'preact/hooks'
 import { type StreamData } from 'streamwall-shared'
 import { type CollabData } from '../collabData.ts'
@@ -67,7 +67,7 @@ export function useStreamFilters({
 }) {
   const [streamFilter, setStreamFilter] = useState('')
   const handleStreamFilterChange = useCallback<
-    JSX.InputEventHandler<HTMLInputElement>
+    InputEventHandler<HTMLInputElement>
   >((ev) => {
     setStreamFilter(ev.currentTarget?.value)
   }, [])

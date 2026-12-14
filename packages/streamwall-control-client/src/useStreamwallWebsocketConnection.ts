@@ -113,7 +113,7 @@ function responseTimeoutMsFor(commandType: string): number {
  * shared and live in `useCollabConnection` (issue #396).
  */
 function useWebsocketCollabTransport(wsEndpoint: string): CollabTransport {
-  const wsRef = useRef<WsRef>()
+  const wsRef = useRef<WsRef | undefined>(undefined)
 
   return useMemo<CollabTransport>(
     () => ({

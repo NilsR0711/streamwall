@@ -1,4 +1,4 @@
-import { type JSX } from 'preact'
+import type { InputEventHandler, SubmitEventHandler } from 'preact'
 import { useCallback, useState } from 'preact/hooks'
 import {
   invitableRoles,
@@ -14,21 +14,19 @@ export function CreateInviteInput({
 }) {
   const [inviteName, setInviteName] = useState('')
   const [inviteRole, setInviteRole] = useState('operator')
-  const handleChangeName = useCallback<JSX.InputEventHandler<HTMLInputElement>>(
+  const handleChangeName = useCallback<InputEventHandler<HTMLInputElement>>(
     (ev) => {
       setInviteName(ev.currentTarget.value)
     },
     [setInviteName],
   )
-  const handleChangeRole = useCallback<
-    JSX.InputEventHandler<HTMLSelectElement>
-  >(
+  const handleChangeRole = useCallback<InputEventHandler<HTMLSelectElement>>(
     (ev) => {
       setInviteRole(ev.currentTarget.value)
     },
     [setInviteRole],
   )
-  const handleSubmit = useCallback<JSX.SubmitEventHandler<HTMLFormElement>>(
+  const handleSubmit = useCallback<SubmitEventHandler<HTMLFormElement>>(
     (ev) => {
       ev.preventDefault()
       if (!isInvitableRole(inviteRole)) {

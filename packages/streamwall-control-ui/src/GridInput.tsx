@@ -1,4 +1,4 @@
-import { type JSX } from 'preact'
+import type { HTMLAttributes, PointerEventHandler } from 'preact'
 import { useCallback } from 'preact/hooks'
 import {
   type CellIdx,
@@ -80,8 +80,8 @@ export function GridInput({
   onFocus,
   onBlur,
 }: {
-  style: JSX.HTMLAttributes['style']
-  onPointerDown: JSX.PointerEventHandler<HTMLInputElement>
+  style: HTMLAttributes['style']
+  onPointerDown: PointerEventHandler<HTMLInputElement>
   idx: CellIdx
   /** Grid column count, used only to derive the cell's row/column position for its accessible name. */
   cols: number

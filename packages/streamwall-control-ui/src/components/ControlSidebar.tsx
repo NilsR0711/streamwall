@@ -1,4 +1,4 @@
-import { type JSX } from 'preact'
+import type { InputEventHandler } from 'preact'
 import { useCallback } from 'preact/hooks'
 import {
   type InvitableRole,
@@ -52,7 +52,7 @@ export function ControlSidebar({
   role: StreamwallRole | null
   isConnected: boolean
   streamFilter: string
-  onStreamFilterChange: JSX.InputEventHandler<HTMLInputElement>
+  onStreamFilterChange: InputEventHandler<HTMLInputElement>
   favoriteStreams: StreamData[]
   wallStreams: StreamData[]
   liveStreams: StreamData[]
