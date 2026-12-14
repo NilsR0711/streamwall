@@ -52,7 +52,7 @@ export default class ControlWindow extends EventEmitter<ControlWindowEventMap> {
       width: 1280,
       height: 1024,
       webPreferences: {
-        preload: path.join(__dirname, 'controlPreload.js'),
+        preload: path.join(__dirname, 'controlPreload.cjs'),
       },
     })
     // Deliberately keeps the window menu (unlike StreamWindow, which stays

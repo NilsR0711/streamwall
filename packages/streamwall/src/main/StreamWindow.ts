@@ -146,11 +146,11 @@ export default class StreamWindow extends EventEmitter<StreamWindowEventMap> {
     // reference them are registered.
     this.win = this.createWallWindow()
     this.backgroundView = this.createLayerView('background', {
-      preload: path.join(__dirname, 'layerPreload.js'),
+      preload: path.join(__dirname, 'layerPreload.cjs'),
     })
     this.overlayView = this.createLayerView('overlay', {
       contextIsolation: true,
-      preload: path.join(__dirname, 'layerPreload.js'),
+      preload: path.join(__dirname, 'layerPreload.cjs'),
     })
     this.setupIpcHandlers()
   }
@@ -503,7 +503,7 @@ export default class StreamWindow extends EventEmitter<StreamWindowEventMap> {
     // or anything persisted to disk.
     const view = new WebContentsView({
       webPreferences: {
-        preload: path.join(__dirname, 'mediaPreload.js'),
+        preload: path.join(__dirname, 'mediaPreload.cjs'),
         nodeIntegration: false,
         contextIsolation: true,
         backgroundThrottling: false,

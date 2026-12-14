@@ -2,7 +2,13 @@ import type {
   ForgeConfig,
   ResolvedForgeConfig,
 } from '@electron-forge/shared-types'
+import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+
 import { describe, expect, it, vi } from 'vitest'
+
+import packageJson from './package.json'
 
 const runTypecheck = vi.fn()
 vi.mock('./forge.typecheck', () => ({ runTypecheck: () => runTypecheck() }))
@@ -36,7 +42,7 @@ const resolvedConfig = config as unknown as ResolvedForgeConfig
 // (#472). `start` deliberately stays fast and unchecked.
 describe('forge prePackage hook', () => {
   it('typechecks before packaging the app', async () => {
-    await config.hooks?.prePackage?.(resolvedConfig, '', '')
+    await config.hooks?.prePackage?.(resolvedConfig, 'linux', 'x64')
 
     expect(runTypecheck).toHaveBeenCalledTimes(1)
   })
@@ -47,7 +53,7 @@ describe('forge prePackage hook', () => {
     })
 
     await expect(
-      config.hooks?.prePackage?.(resolvedConfig, '', ''),
+      config.hooks?.prePackage?.(resolvedConfig, 'linux', 'x64'),
     ).rejects.toThrow(/typecheck failed/)
   })
 
@@ -62,7 +68,7 @@ describe('forge prePackage hook', () => {
     })
 
     await expect(
-      config.hooks?.prePackage?.(resolvedConfig, '', ''),
+      config.hooks?.prePackage?.(resolvedConfig, 'linux', 'x64'),
     ).rejects.toThrow(/typecheck failed/)
 
     expect(createPackagingTmpdir).not.toHaveBeenCalled()
@@ -77,7 +83,7 @@ describe('forge packaging temp directory', () => {
   it('stages the app in a directory of its own once prePackage runs', async () => {
     createPackagingTmpdir.mockClear()
 
-    await config.hooks?.prePackage?.(resolvedConfig, '', '')
+    await config.hooks?.prePackage?.(resolvedConfig, 'linux', 'x64')
 
     expect(createPackagingTmpdir).toHaveBeenCalledTimes(1)
     expect(config.packagerConfig!.tmpdir).toBe(
@@ -92,7 +98,7 @@ describe('forge packaging temp directory', () => {
   it('registers a process-exit fallback cleanup once a directory is staged', async () => {
     registerPackagingTmpdirFallbackCleanup.mockClear()
 
-    await config.hooks?.prePackage?.(resolvedConfig, '', '')
+    await config.hooks?.prePackage?.(resolvedConfig, 'linux', 'x64')
 
     expect(registerPackagingTmpdirFallbackCleanup).toHaveBeenCalledWith(
       config.packagerConfig!.tmpdir,
@@ -100,7 +106,7 @@ describe('forge packaging temp directory', () => {
   })
 
   it('removes that directory and stands down the fallback once packaging is done', async () => {
-    await config.hooks?.prePackage?.(resolvedConfig, '', '')
+    await config.hooks?.prePackage?.(resolvedConfig, 'linux', 'x64')
     const tmpdir = config.packagerConfig!.tmpdir
     unregisterFallbackCleanup.mockClear()
     removePackagingTmpdir.mockClear()
@@ -121,7 +127,7 @@ describe('forge packaging temp directory', () => {
   // cycle's directory.
   it('stages and removes a fresh directory on each successive prePackage/postPackage cycle', async () => {
     removePackagingTmpdir.mockClear()
-    await config.hooks?.prePackage?.(resolvedConfig, '', '')
+    await config.hooks?.prePackage?.(resolvedConfig, 'linux', 'x64')
     const firstTmpdir = config.packagerConfig!.tmpdir
     await config.hooks?.postPackage?.(resolvedConfig, {
       platform: 'darwin',
@@ -129,7 +135,7 @@ describe('forge packaging temp directory', () => {
       outputPaths: [],
     })
 
-    await config.hooks?.prePackage?.(resolvedConfig, '', '')
+    await config.hooks?.prePackage?.(resolvedConfig, 'linux', 'x64')
     const secondTmpdir = config.packagerConfig!.tmpdir
     await config.hooks?.postPackage?.(resolvedConfig, {
       platform: 'linux',
@@ -164,5 +170,125 @@ describe('forge packaging temp directory', () => {
     )
 
     expect(removePackagingTmpdir).not.toHaveBeenCalled()
+  })
+})
+
+// Ubuntu 26.04 (`ubuntu-latest` since November 2026) ships rpm 6, which runs
+// `%install` from a per-build subdirectory, `BUILD/<name>-<version>-build`,
+// instead of `BUILD/` itself - and points `%{_builddir}` there too.
+// electron-installer-redhat stages the app in `<_topdir>/BUILD/usr` and its
+// stock spec copies it with a relative `cp -r usr/*`, so every Linux `make`
+// failed with "cannot stat 'usr/*'" (#879). The maker therefore uses a spec of
+// our own that copies from `%{_topdir}/BUILD`: electron-installer-redhat sets
+// `_topdir` to its staging directory itself, so the path holds on every rpm
+// version (checked against rpm 4.18 and 6.0).
+describe('forge rpm maker spec template', () => {
+  const rpmMaker = () => {
+    const maker = config.makers?.find(
+      (m) => (m as { name?: string }).name === 'rpm',
+    ) as
+      | { configOrConfigFetcher: { options?: { specTemplate?: string } } }
+      | undefined
+    if (!maker) throw new Error('no rpm maker configured')
+    return maker
+  }
+  const readTemplate = () => {
+    const specTemplate = rpmMaker().configOrConfigFetcher.options?.specTemplate
+    if (!specTemplate) throw new Error('rpm maker has no specTemplate')
+    return readFileSync(specTemplate, 'utf8')
+  }
+  const installCopy = (spec: string) =>
+    spec.split('\n').find((line) => /^cp\b.*%\{buildroot\}\/usr\//.test(line))
+
+  it('copies the staged app from %{_topdir}/BUILD, not the %install cwd', () => {
+    expect(installCopy(readTemplate())).toMatch(
+      / %\{_topdir\}\/BUILD\/usr\/\* /,
+    )
+  })
+
+  // The template is a copy of electron-installer-redhat's own. Upstream is
+  // optional (linux/darwin only), so these guards skip where it is absent;
+  // anywhere they run, a maker bump that changes the stock spec, or drops
+  // the `specTemplate` option again, fails here instead of silently
+  // diverging. electron-installer-redhat 3.x (Forge 7) ignored the option and
+  // always used its own spec, which is why this fix needs Forge 8 (#870).
+  // Its `exports` only expose the entry point, so the files are located
+  // relative to that.
+  const upstream = (() => {
+    try {
+      const entry = createRequire(import.meta.url).resolve(
+        'electron-installer-redhat',
+      )
+      return {
+        installer: readFileSync(entry, 'utf8'),
+        spec: readFileSync(
+          path.join(path.dirname(entry), '..', 'resources', 'spec.ejs'),
+          'utf8',
+        ),
+      }
+    } catch {
+      return undefined
+    }
+  })()
+  const upstreamSpec = upstream?.spec
+
+  it.skipIf(!upstream)(
+    'uses an electron-installer-redhat that honors specTemplate',
+    () => {
+      expect(upstream?.installer).toMatch(/this\.options\.specTemplate\b/)
+    },
+  )
+
+  it.skipIf(!upstreamSpec)(
+    'differs from the upstream spec only in the %install copy',
+    () => {
+      const ours = readTemplate()
+      const theirs = upstreamSpec as string
+      const ourCopy = installCopy(ours)
+      expect(ourCopy).toBeDefined()
+      expect(installCopy(theirs)).toBeDefined()
+      expect(
+        ours.replace(ourCopy as string, installCopy(theirs) as string),
+      ).toBe(theirs)
+    },
+  )
+})
+
+// Forge 8's Vite plugin emits the main and preload bundles as `.cjs` (#870),
+// and refuses to package when `main` still names the old `.js` bundle. A
+// preload path left at `.js` packages fine but fails only at runtime, when
+// Electron cannot find the script - so both are pinned here.
+describe('forge vite bundle file names', () => {
+  type ViteBuildEntry = { entry: string; target?: string }
+  const viteBuild = (
+    config.plugins?.find((p) => (p as { name?: string }).name === 'vite') as
+      { config: { build: ViteBuildEntry[] } } | undefined
+  )?.config.build
+  const bundleName = (entry: string) =>
+    `${path.basename(entry, path.extname(entry))}.cjs`
+  const mainProcessSource = readdirSync(
+    path.join(import.meta.dirname, 'src', 'main'),
+  )
+    .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+    .map((f) =>
+      readFileSync(path.join(import.meta.dirname, 'src', 'main', f), 'utf8'),
+    )
+    .join('\n')
+
+  it('points package.json main at the emitted main bundle', () => {
+    const mainEntry = viteBuild?.find((b) => b.target === 'main')
+    expect(mainEntry).toBeDefined()
+    expect(packageJson.main).toBe(
+      `.vite/build/${bundleName((mainEntry as ViteBuildEntry).entry)}`,
+    )
+  })
+
+  it.each(
+    (viteBuild ?? [])
+      .filter((b) => b.target === 'preload')
+      .map((b) => path.basename(b.entry, path.extname(b.entry))),
+  )('loads the %s preload by its emitted .cjs name', (name) => {
+    expect(mainProcessSource).toContain(`'${name}.cjs'`)
+    expect(mainProcessSource).not.toContain(`'${name}.js'`)
   })
 })
