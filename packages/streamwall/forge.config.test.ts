@@ -2,6 +2,10 @@ import type {
   ForgeConfig,
   ResolvedForgeConfig,
 } from '@electron-forge/shared-types'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+
 import { describe, expect, it, vi } from 'vitest'
 
 const runTypecheck = vi.fn()
@@ -165,4 +169,70 @@ describe('forge packaging temp directory', () => {
 
     expect(removePackagingTmpdir).not.toHaveBeenCalled()
   })
+})
+
+// Ubuntu 26.04 (`ubuntu-latest` since November 2026) ships rpm 6, which runs
+// `%install` from a per-build subdirectory, `BUILD/<name>-<version>-build`,
+// instead of `BUILD/` itself - and points `%{_builddir}` there too.
+// electron-installer-redhat stages the app in `<_topdir>/BUILD/usr` and its
+// stock spec copies it with a relative `cp -r usr/*`, so every Linux `make`
+// failed with "cannot stat 'usr/*'" (#879). The maker therefore uses a spec of
+// our own that copies from `%{_topdir}/BUILD`: electron-installer-redhat sets
+// `_topdir` to its staging directory itself, so the path holds on every rpm
+// version (checked against rpm 4.18 and 6.0).
+describe('forge rpm maker spec template', () => {
+  const rpmMaker = () => {
+    const maker = config.makers?.find(
+      (m) => (m as { name?: string }).name === 'rpm',
+    ) as
+      | { configOrConfigFetcher: { options?: { specTemplate?: string } } }
+      | undefined
+    if (!maker) throw new Error('no rpm maker configured')
+    return maker
+  }
+  const readTemplate = () => {
+    const specTemplate = rpmMaker().configOrConfigFetcher.options?.specTemplate
+    if (!specTemplate) throw new Error('rpm maker has no specTemplate')
+    return readFileSync(specTemplate, 'utf8')
+  }
+  const installCopy = (spec: string) =>
+    spec.split('\n').find((line) => /^cp\b.*%\{buildroot\}\/usr\//.test(line))
+
+  it('copies the staged app from %{_topdir}/BUILD, not the %install cwd', () => {
+    expect(installCopy(readTemplate())).toMatch(
+      / %\{_topdir\}\/BUILD\/usr\/\* /,
+    )
+  })
+
+  // The template is a copy of electron-installer-redhat's own. Upstream is
+  // optional (linux/darwin only), so this guard skips where it is absent;
+  // anywhere it runs, a maker bump that changes the stock spec fails here
+  // instead of silently diverging from it.
+  const upstreamSpec = (() => {
+    try {
+      const pkg = createRequire(import.meta.url).resolve(
+        'electron-installer-redhat/package.json',
+      )
+      return readFileSync(
+        path.join(path.dirname(pkg), 'resources', 'spec.ejs'),
+        'utf8',
+      )
+    } catch {
+      return undefined
+    }
+  })()
+
+  it.skipIf(!upstreamSpec)(
+    'differs from the upstream spec only in the %install copy',
+    () => {
+      const ours = readTemplate()
+      const theirs = upstreamSpec as string
+      const ourCopy = installCopy(ours)
+      expect(ourCopy).toBeDefined()
+      expect(installCopy(theirs)).toBeDefined()
+      expect(
+        ours.replace(ourCopy as string, installCopy(theirs) as string),
+      ).toBe(theirs)
+    },
+  )
 })

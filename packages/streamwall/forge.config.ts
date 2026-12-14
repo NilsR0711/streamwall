@@ -1,10 +1,11 @@
 import { MakerDeb } from '@electron-forge/maker-deb'
-import { MakerRpm } from '@electron-forge/maker-rpm'
+import { MakerRpm, type MakerRpmConfig } from '@electron-forge/maker-rpm'
 import { MakerZIP } from '@electron-forge/maker-zip'
 import { FusesPlugin } from '@electron-forge/plugin-fuses'
 import { VitePlugin } from '@electron-forge/plugin-vite'
 import type { ForgeConfig } from '@electron-forge/shared-types'
 import { FuseV1Options, FuseVersion } from '@electron/fuses'
+import path from 'node:path'
 
 import MakerNsis from './forge.makerNsis'
 import { parseGithubRepository } from './forge.publisher'
@@ -54,6 +55,19 @@ const packagerConfig: NonNullable<ForgeConfig['packagerConfig']> = {
   ...macSigning,
 }
 
+// Own spec template: the stock one copies the staged app with a relative
+// `usr/*`, which rpm 6 (Ubuntu 26.04) no longer resolves because it runs
+// `%install` from a per-build subdirectory (#879); see the rpm spec template
+// tests in forge.config.test.ts. MakerRpm hands its options to
+// electron-installer-redhat unchanged, which supports `specTemplate` - Forge's
+// option type just does not list it.
+const rpmOptions: NonNullable<MakerRpmConfig['options']> & {
+  specTemplate: string
+} = {
+  bin: 'Streamwall',
+  specTemplate: path.join(import.meta.dirname, 'forge.rpm.spec.ejs'),
+}
+
 const config: ForgeConfig = {
   packagerConfig,
   rebuildConfig: {},
@@ -63,7 +77,7 @@ const config: ForgeConfig = {
     // supports NSIS installers on Windows.
     new MakerNsis({ ...windowsSigning }),
     new MakerZIP({}, ['darwin']),
-    new MakerRpm({ options: { bin: 'Streamwall' } }),
+    new MakerRpm({ options: rpmOptions }),
     new MakerDeb({ options: { bin: 'Streamwall' } }),
   ],
   publishers: [
