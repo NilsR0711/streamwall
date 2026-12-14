@@ -18,6 +18,7 @@
     "jsondiffpatch": "^0.7.6",
     "preact": "^10.29.8",
     "reconnecting-websocket": "^4.4.0",
+    "streamwall-control-ui": "*",
     "streamwall-shared": "*",
     "yjs": "^13.6.33"
   },

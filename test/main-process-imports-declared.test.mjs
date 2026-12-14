@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -52,34 +52,62 @@ const bareImports = (source) =>
         !builtinModules.includes(specifier.split('/')[0]),
     )
 
+// The same holds for every other bundle in the repo: the renderer, the control
+// UI and the control client are all built by Vite from whatever node_modules
+// npm happened to lay out, so an undeclared import there is the same latent
+// crash (#898). `react`/`react-dom` are the one exception: the Vite and
+// tsconfig aliases map them to `preact/compat`, which is declared.
+const VITE_ALIASES = new Set(['react', 'react-dom'])
+
+const workspaceDirs = () =>
+  readJson('package.json').workspaces.filter((workspace) =>
+    existsSync(join(import.meta.dirname, '..', workspace, 'src')),
+  )
+
 test('every package the main process and preloads import is declared', () => {
-  const manifest = readJson(`${WORKSPACE}/package.json`)
-  const declared = new Set([
-    ...Object.keys(manifest.dependencies ?? {}),
-    ...Object.keys(manifest.devDependencies ?? {}),
-  ])
-
-  const undeclared = new Map()
-  for (const dir of SOURCE_DIRS) {
-    for (const file of sourceFiles(
-      join(import.meta.dirname, '..', WORKSPACE, dir),
-    )) {
-      for (const specifier of bareImports(readFileSync(file, 'utf8'))) {
-        const name = packageName(specifier)
-        if (!declared.has(name)) {
-          undeclared.set(name, file.slice(file.indexOf(WORKSPACE)))
-        }
-      }
-    }
-  }
-
   assert.deepEqual(
-    Object.fromEntries(undeclared),
+    undeclaredImports(
+      WORKSPACE,
+      SOURCE_DIRS.map((dir) => join(WORKSPACE, dir)),
+    ),
     {},
     `${WORKSPACE} imports packages it does not declare; add them to its ` +
       'package.json so the bundle does not depend on what npm hoists',
   )
 })
+
+test('every workspace declares the packages its sources import', () => {
+  for (const workspace of workspaceDirs()) {
+    assert.deepEqual(
+      undeclaredImports(workspace, [join(workspace, 'src')]),
+      {},
+      `${workspace} imports packages it does not declare`,
+    )
+  }
+})
+
+function undeclaredImports(workspace, dirs) {
+  const manifest = readJson(`${workspace}/package.json`)
+  const declared = new Set([
+    manifest.name,
+    ...Object.keys(manifest.dependencies ?? {}),
+    ...Object.keys(manifest.devDependencies ?? {}),
+    ...Object.keys(manifest.peerDependencies ?? {}),
+  ])
+
+  const undeclared = new Map()
+  for (const dir of dirs) {
+    for (const file of sourceFiles(join(import.meta.dirname, '..', dir))) {
+      for (const specifier of bareImports(readFileSync(file, 'utf8'))) {
+        const name = packageName(specifier)
+        if (!declared.has(name) && !VITE_ALIASES.has(name)) {
+          undeclared.set(name, file.slice(file.indexOf(workspace)))
+        }
+      }
+    }
+  }
+  return Object.fromEntries(undeclared)
+}
 
 // Declaring yargs is not enough on its own: yargs 18 is the ESM-only release
 // whose parser crashes the CommonJS main bundle on launch (see above), and a

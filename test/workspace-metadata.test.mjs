@@ -153,3 +153,43 @@ test('the E2E workspace defines the delegated `test:e2e` script', () => {
     'streamwall-control-e2e must not define `test`: it would join the `npm test` fan-out',
   )
 })
+
+// Electron Forge 8 renamed `electron-forge publish` to `release` and keeps the
+// old name only as a hidden, deprecated alias (#898). release.yml runs the
+// workspace's `publish` script, so that script must call the real command.
+test('the streamwall publish script calls electron-forge release', () => {
+  const { scripts } = readPackageJson('packages/streamwall/package.json')
+  assert.equal(scripts.publish, 'electron-forge release')
+})
+
+// The root `engines.node` floor is what `npm install` checks a contributor's
+// Node against. It has to be at least what the build tooling itself needs:
+// Forge 8 refuses to run on Node 22 below 22.13 (#898).
+test('the root Node engine floor covers what Electron Forge requires', () => {
+  const floor = (range) =>
+    (range.match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/) ?? [])
+      .slice(1)
+      .map((part) => Number(part ?? 0))
+  const atLeast = (a, b) => {
+    for (let i = 0; i < 3; i++) {
+      if (a[i] !== b[i]) return a[i] > b[i]
+    }
+    return true
+  }
+
+  const rootFloor = floor(readPackageJson('package.json').engines.node)
+  const { packages } = readPackageJson('package-lock.json')
+  const forge = Object.entries(packages).filter(
+    ([key, entry]) =>
+      key.includes('node_modules/@electron-forge/') && entry.engines?.node,
+  )
+  assert.ok(forge.length > 0, 'no @electron-forge package in the lockfile')
+
+  for (const [key, entry] of forge) {
+    assert.ok(
+      atLeast(rootFloor, floor(entry.engines.node)),
+      `${key} needs node ${entry.engines.node}, root allows ` +
+        readPackageJson('package.json').engines.node,
+    )
+  }
+})
