@@ -4,7 +4,11 @@ import { builtinModules } from 'node:module'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { readJson } from './lockfileResolution.mjs'
+import {
+  lockfilePackages,
+  readJson,
+  resolvesFrom,
+} from './lockfileResolution.mjs'
 
 // The Electron main process and the preloads are bundled by Forge's Vite
 // plugin, which resolves every bare import from wherever npm happened to put
@@ -74,5 +78,22 @@ test('every package the main process and preloads import is declared', () => {
     {},
     `${WORKSPACE} imports packages it does not declare; add them to its ` +
       'package.json so the bundle does not depend on what npm hoists',
+  )
+})
+
+// Declaring yargs is not enough on its own: yargs 18 is the ESM-only release
+// whose parser crashes the CommonJS main bundle on launch (see above), and a
+// Dependabot major bump to it would pass `package` and every other test. Lift
+// this pin only together with a main bundle that can run yargs 18.
+test('the main process bundles yargs 17, the last CommonJS-safe major', () => {
+  const packages = lockfilePackages()
+  const location = resolvesFrom(packages, WORKSPACE, 'yargs')
+
+  assert.ok(location, `package-lock.json gives ${WORKSPACE} no yargs`)
+  assert.match(
+    packages[location].version,
+    /^17\./,
+    `${WORKSPACE} resolves yargs ${packages[location].version} from ` +
+      `${location}; yargs 18 crashes the CommonJS main bundle on launch`,
   )
 })
