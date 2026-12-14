@@ -17,6 +17,13 @@ no workspace is published to npm. The release line is driven by
 [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a-release) for how versions and this
 changelog are kept in step.
 
+## [0.10.10](https://github.com/NilsR0711/streamwall/compare/v0.10.9...v0.10.10) (2026-12-14)
+
+
+### Fixed
+
+* **deps:** resolve the open glob, minimatch and tar advisories ([#900](https://github.com/NilsR0711/streamwall/issues/900)) ([f29d730](https://github.com/NilsR0711/streamwall/commit/f29d7308fd68951450a5247abce28425815a604a))
+
 ## [0.10.9](https://github.com/NilsR0711/streamwall/compare/v0.10.8...v0.10.9) (2026-09-28)
 
 
