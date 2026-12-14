@@ -1,7 +1,7 @@
 {
   "name": "streamwall",
   "productName": "Streamwall",
-  "version": "0.10.9",
+  "version": "0.10.10",
   "description": "Watch streams in a grid layout",
   "main": ".vite/build/index.cjs",
   "repository": "github:NilsR0711/streamwall",
