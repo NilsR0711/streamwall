@@ -1,4 +1,6 @@
+import { load } from 'js-yaml'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -90,4 +92,29 @@ test('every installed @sentry/node-core can resolve the OpenTelemetry peer', () 
         'alongside the Sentry SDK and run `npm install` (see #687).',
     )
   }
+})
+
+// Our "@opentelemetry/instrumentation" dependency exists only to pin Sentry's
+// optional peer to the root. On a 0.x line every minor is breaking, and
+// Dependabot files 0.222 → 0.302 as a *minor* — so it landed in the
+// production-minor-patch group while @sentry/node still required ^0.220.0.
+// npm then nested our 0.302 under each workspace and @sentry/node-core lost
+// its root copy: every Test, Package smoke and Docker job died (#894). The
+// version has to follow the Sentry SDK, never Dependabot's own schedule.
+test('Dependabot leaves the OpenTelemetry peer to the Sentry SDK', () => {
+  const config = load(
+    readFileSync(
+      join(import.meta.dirname, '../.github/dependabot.yml'),
+      'utf8',
+    ),
+  )
+  const npm = config.updates.find((u) => u['package-ecosystem'] === 'npm')
+  const entry = (npm.ignore ?? []).find(
+    (e) => e['dependency-name'] === REQUIRED_PEER,
+  )
+  assert.ok(entry, `dependabot.yml must ignore ${REQUIRED_PEER} minor bumps`)
+  assert.ok(
+    entry['update-types']?.includes('version-update:semver-minor'),
+    `the ${REQUIRED_PEER} ignore entry must cover semver-minor updates`,
+  )
 })

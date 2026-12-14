@@ -16,6 +16,14 @@ updates:
       - dependency-name: typescript
         update-types:
           - version-update:semver-major
+      # Declared only to pin @sentry/node-core's optional OpenTelemetry peer
+      # to the root, so it has to move with the Sentry SDK. On the 0.x line
+      # every minor is breaking, and a bump past Sentry's range nested our
+      # copy under the workspaces and broke every build (#894).
+      - dependency-name: '@opentelemetry/instrumentation'
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
     # Grouped PRs are all-or-nothing, so a group is split by update-type: a
     # blocked major (see the `ignore` comment above) never holds back the
     # low-risk minor/patch updates that ship alongside it (#690).
