@@ -17,7 +17,7 @@
     "@tsconfig/node22": "^22.0.8",
     "@tsconfig/recommended": "^1.0.14",
     "@types/ws": "^8.18.2",
-    "lowdb": "^8.0.2",
+    "lowdb": "^7.0.1",
     "streamwall-control-server": "*",
     "streamwall-shared": "*",
     "tsx": "^4.23.15",

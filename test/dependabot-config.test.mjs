@@ -102,3 +102,19 @@ test('the @playwright/test ignore entry is gone now that it has been upgraded', 
     'the @playwright/test ignore entry should have been removed as part of #691',
   )
 })
+
+// Two production majors cannot ride along in the production-major group:
+// - lowdb 8 is a rewrite with a different on-disk format (JSONL patch log
+//   instead of storage.json), so it needs a data migration of its own;
+// - yargs 18 is ESM-only, and the Electron main bundle is CommonJS - Forge 8
+//   hoisting yargs 18 is what crashed the app at launch in #897.
+// Left in the group, either one blocks every other major (#903).
+test('lowdb and yargs majors are kept out of the grouped PRs', () => {
+  const { ignore } = findNpmUpdate(readDependabotConfig())
+
+  for (const name of ['lowdb', 'yargs']) {
+    const entry = ignore.find((e) => e['dependency-name'] === name)
+    assert.ok(entry, `dependabot.yml must ignore ${name} majors`)
+    assert.deepEqual(entry['update-types'], ['version-update:semver-major'])
+  }
+})

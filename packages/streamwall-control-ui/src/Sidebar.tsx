@@ -1,5 +1,9 @@
 import { truncate } from 'lodash-es'
-import { type JSX } from 'preact'
+import type {
+  KeyboardEventHandler,
+  MouseEventHandler,
+  SubmitEventHandler,
+} from 'preact'
 import { useCallback, useState } from 'preact/hooks'
 import {
   Color,
@@ -94,9 +98,7 @@ function StreamLine({
 }) {
   // Use mousedown instead of click event so a potential destination grid input stays focused.
   // preventDefault keeps the browser from moving focus to the button on press.
-  const handleMouseDownId = useCallback<
-    JSX.MouseEventHandler<HTMLButtonElement>
-  >(
+  const handleMouseDownId = useCallback<MouseEventHandler<HTMLButtonElement>>(
     (ev) => {
       ev.preventDefault()
       onClickId(id)
@@ -105,9 +107,7 @@ function StreamLine({
   )
   // Keyboard users get the same action via Enter/Space. preventDefault suppresses
   // the synthetic click the browser would otherwise fire, so activation happens once.
-  const handleKeyDownId = useCallback<
-    JSX.KeyboardEventHandler<HTMLButtonElement>
-  >(
+  const handleKeyDownId = useCallback<KeyboardEventHandler<HTMLButtonElement>>(
     (ev) => {
       if (ev.key !== 'Enter' && ev.key !== ' ') {
         return
@@ -118,7 +118,7 @@ function StreamLine({
     [onClickId, id],
   )
   const handleToggleFavoriteClick = useCallback<
-    JSX.MouseEventHandler<HTMLButtonElement>
+    MouseEventHandler<HTMLButtonElement>
   >(
     (ev) => {
       ev.stopPropagation()
@@ -258,7 +258,7 @@ export function CreateCustomStreamInput({
   const [link, setLink] = useState('')
   const [kind, setKind] = useState<ContentKind>('video')
   const [label, setLabel] = useState('')
-  const handleSubmit = useCallback<JSX.SubmitEventHandler<HTMLFormElement>>(
+  const handleSubmit = useCallback<SubmitEventHandler<HTMLFormElement>>(
     (ev) => {
       ev.preventDefault()
       onCreate(link, { link, kind, label })

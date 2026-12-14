@@ -1,4 +1,4 @@
-import { type JSX } from 'preact'
+import type { HTMLAttributes } from 'preact'
 import { FaExclamationTriangle, FaPause } from 'react-icons/fa'
 import { Color, type ViewPos } from 'streamwall-shared'
 import { styled } from 'styled-components'
@@ -164,7 +164,7 @@ export function GridPreviewBox({
   source: string | undefined
   city: string | undefined
   state: string | undefined
-  style?: JSX.HTMLAttributes['style']
+  style?: HTMLAttributes['style']
 }) {
   const hotkeyLabel = getHotkeyLabel(pos.spaces[0])
   return (

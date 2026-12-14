@@ -1,4 +1,4 @@
-import { type JSX } from 'preact'
+import type { KeyboardEventHandler } from 'preact'
 import { useCallback, useEffect, useState } from 'preact/hooks'
 import {
   GRID_MAX,
@@ -97,7 +97,7 @@ export function GridSizeControls({
     [cols, rows, onSetGridSize],
   )
 
-  const commitOnEnter: JSX.KeyboardEventHandler<HTMLInputElement> = (ev) => {
+  const commitOnEnter: KeyboardEventHandler<HTMLInputElement> = (ev) => {
     if (ev.key === 'Enter') {
       ev.currentTarget.blur()
     }

@@ -1,4 +1,4 @@
-import { type JSX } from 'preact'
+import type { InputEventHandler } from 'preact'
 import { useCallback } from 'preact/hooks'
 import { roleCan, type StreamwallRole } from 'streamwall-shared'
 import { styled } from 'styled-components'
@@ -22,7 +22,7 @@ export function ControlStatusBar({
   liveCount: number
 }) {
   const handleChangeShowDebug = useCallback<
-    JSX.InputEventHandler<HTMLInputElement>
+    InputEventHandler<HTMLInputElement>
   >(
     (ev) => {
       onSetShowDebug(ev.currentTarget.checked)
