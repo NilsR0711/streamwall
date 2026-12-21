@@ -20,9 +20,9 @@
     "lowdb": "^7.0.1",
     "streamwall-control-server": "*",
     "streamwall-shared": "*",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "ws": "^8.23.2",
+    "ws": "^8.23.3",
     "yjs": "^13.6.33"
   }
 }

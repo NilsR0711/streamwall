@@ -75,7 +75,7 @@
     "streamwall-shared": "*",
     "styled-components": "^6.7.0",
     "utf-8-validate": "^6.1.0",
-    "ws": "^8.23.2",
+    "ws": "^8.23.3",
     "xstate": "^5.33.5",
     "yargs": "^17.7.3",
     "yjs": "^13.6.33",
